@@ -38,6 +38,24 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// The report tooling (summary and baseline comparison) lives next to the
+// simulations and has its own unit tests. They do not need the Gatling runtime,
+// only the tool's classes, so the source set does not inherit Gatling's
+// configurations.
+val reportTest: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets["gatling"].output
+    runtimeClasspath += sourceSets["gatling"].output
+}
+
+dependencies {
+    // used directly by the report tool; declared instead of relied on transitively
+    "gatlingImplementation"("com.fasterxml.jackson.core:jackson-databind")
+
+    "reportTestImplementation"("com.fasterxml.jackson.core:jackson-databind")
+    "reportTestImplementation"("org.springframework.boot:spring-boot-starter-test")
+    "reportTestRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+}
+
 dependencyManagement {
     imports {
         mavenBom("org.testcontainers:testcontainers-bom:1.21.4")
@@ -84,3 +102,56 @@ gatling {
     systemProperties = systemProperties + forwarded
 }
 
+val reportTestTask = tasks.register<Test>("reportTest") {
+    description = "Unit tests of the load report tooling."
+    group = "verification"
+    testClassesDirs = reportTest.output.classesDirs
+    classpath = reportTest.runtimeClasspath
+    useJUnitPlatform()
+}
+
+tasks.named("check") {
+    dependsOn(reportTestTask)
+}
+
+val gatlingReports = layout.buildDirectory.dir("reports/gatling")
+
+fun loadProperty(name: String, fallback: String): String =
+    (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() } ?: fallback
+
+// Turns the newest report of a simulation into a summary JSON that can be
+// versioned as a baseline:
+//   ./gradlew gatlingSummary -Pload.simulation=LoadSimulation -Pload.summary=load-baselines/load.json
+tasks.register<JavaExec>("gatlingSummary") {
+    description = "Extracts the statistics of the newest Gatling report into a summary JSON."
+    group = "gatling"
+    classpath = sourceSets["gatling"].runtimeClasspath
+    mainClass = "reports.LoadReport"
+    argumentProviders.add(CommandLineArgumentProvider {
+        val simulation = loadProperty("load.simulation", "LoadSimulation")
+        listOf(
+            "summary",
+            loadProperty("load.report", gatlingReports.get().asFile.path),
+            simulation,
+            loadProperty("load.summary", "build/load-summaries/${simulation.lowercase()}.json"))
+    })
+}
+
+// Compares the newest run (or -Pload.current) against a stored baseline and
+// fails when p95 regressed beyond the tolerance:
+//   ./gradlew gatlingCompare -Pload.baseline=load-baselines/load.json -Pload.maxRegressionPct=20
+tasks.register<JavaExec>("gatlingCompare") {
+    description = "Compares a Gatling run against a baseline and fails on a p95 regression."
+    group = "gatling"
+    classpath = sourceSets["gatling"].runtimeClasspath
+    mainClass = "reports.LoadReport"
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(
+            "compare",
+            loadProperty("load.baseline", "load-baselines/loadsimulation.json"),
+            loadProperty("load.current", gatlingReports.get().asFile.path),
+            loadProperty("load.maxRegressionPct", "20"),
+            loadProperty("load.minDeltaMs", "5"),
+            loadProperty("load.simulation", "LoadSimulation"))
+    })
+}
