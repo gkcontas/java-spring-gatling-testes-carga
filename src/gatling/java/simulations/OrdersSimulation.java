@@ -50,6 +50,20 @@ abstract class OrdersSimulation extends Simulation {
     }
 
     /**
+     * Seconds at the start of every run whose requests are named apart and kept
+     * out of the assertions. The server is not the only cold JVM: the load
+     * generator is a fresh process on every run, and its first seconds inflate
+     * the percentiles even against a warm server.
+     */
+    protected static int warmupSeconds() {
+        return intProperty("load.warmupSeconds", 10);
+    }
+
+    protected static boolean warmingUp() {
+        return elapsedSeconds() < warmupSeconds();
+    }
+
+    /**
      * Customers are drawn at random over the whole seeded range: hitting the
      * same id every time measures the database cache, not the query. The
      * generator is seeded, so two runs send the same sequence of customers and
@@ -95,11 +109,17 @@ abstract class OrdersSimulation extends Simulation {
                 .check(status().is(201)));
     }
 
-    /** Nine reads for each write, the shape of an order-history screen. */
-    protected static ChainBuilder mixed(String suffix) {
-        return feed(requests()).exec(randomSwitch().on(
-                percent(90.0).then(history("history" + suffix)),
-                percent(10.0).then(placeOrder("place order" + suffix))));
+    /**
+     * Nine reads for each write, the shape of an order-history screen.
+     * Requests sent during the warm-up are named "warm-up ..." so the report
+     * and the assertions can tell them apart.
+     */
+    protected static ChainBuilder mixed() {
+        return exec(session -> session.set("tag", warmingUp() ? "warm-up " : ""))
+                .feed(requests())
+                .exec(randomSwitch().on(
+                        percent(90.0).then(history("#{tag}history")),
+                        percent(10.0).then(placeOrder("#{tag}place order"))));
     }
 
     protected static int intProperty(String name, int fallback) {

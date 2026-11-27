@@ -21,9 +21,10 @@ public class ClosedModelSimulation extends OrdersSimulation {
         int duration = intProperty("load.duration", 60);
 
         setUp(scenario("closed model")
+                .exec(session -> session.set("tag", warmingUp() ? "warm-up " : ""))
                 .exec(feed(requests()))
-                .exec(history("history"))
-                .injectClosed(constantConcurrentUsers(users).during(duration)))
+                .exec(history("#{tag}history"))
+                .injectClosed(constantConcurrentUsers(users).during(warmupSeconds() + duration)))
                 .protocols(httpProtocol);
     }
 }

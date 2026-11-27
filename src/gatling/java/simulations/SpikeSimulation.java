@@ -26,14 +26,15 @@ public class SpikeSimulation extends OrdersSimulation {
         setUp(scenario("spike")
                 .exec(session -> {
                     double t = elapsedSeconds();
-                    String phase = t < baseSeconds ? "1 before"
-                            : t < baseSeconds + peakSeconds ? "2 peak" : "3 after";
+                    String phase = t < warmupSeconds() ? "0 warm-up"
+                            : t < warmupSeconds() + baseSeconds ? "1 before"
+                            : t < warmupSeconds() + baseSeconds + peakSeconds ? "2 peak" : "3 after";
                     return session.set("phase", phase);
                 })
                 .exec(feed(requests()))
                 .exec(history("history #{phase}"))
                 .injectOpen(
-                        constantUsersPerSec(base).during(baseSeconds),
+                        constantUsersPerSec(base).during(warmupSeconds() + baseSeconds),
                         constantUsersPerSec(peak).during(peakSeconds),
                         constantUsersPerSec(base).during(afterSeconds)))
                 .protocols(httpProtocol)
