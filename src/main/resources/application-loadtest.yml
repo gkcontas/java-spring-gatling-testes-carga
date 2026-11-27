@@ -1,0 +1,5 @@
+# Profile for load tests: adds the seed location so the application starts
+# with a production-sized dataset. Tests never activate it.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
