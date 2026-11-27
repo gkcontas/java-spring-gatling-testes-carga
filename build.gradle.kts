@@ -72,3 +72,15 @@ tasks.withType<JavaCompile> {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+// The simulations read rates, durations and thresholds from system properties,
+// so one versioned scenario runs against any version of the application.
+// The plugin forks its own JVM: -Pload.* on the command line has to be
+// forwarded explicitly, keeping the plugin's own defaults.
+gatling {
+    val forwarded = project.properties
+        .filterKeys { it.startsWith("load.") }
+        .mapValues { it.value as Any }
+    systemProperties = systemProperties + forwarded
+}
+
