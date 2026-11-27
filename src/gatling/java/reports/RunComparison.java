@@ -11,6 +11,10 @@ import java.util.Locale;
  * {@code maxRegressionPct} <em>and</em> by more than {@code minDeltaMs}.
  * The second condition is what keeps the gate usable: 2 ms to 3 ms is +50%
  * and pure noise.
+ * <p>
+ * Warm-up requests and the "All Requests" row (which contains them) are shown
+ * but not gated: the warm-up is kept out of the assertions on purpose, and the
+ * gate follows the same rule.
  */
 public final class RunComparison {
 
@@ -29,7 +33,7 @@ public final class RunComparison {
         List<Row> rows = new ArrayList<>();
         for (RunSummary.RequestStats now : current.requests()) {
             RunSummary.RequestStats before = baseline.request(now.name());
-            boolean regressed = before != null
+            boolean regressed = before != null && gated(now.name())
                     && (now.ko() > before.ko()
                     || (now.p95() - before.p95() > minDeltaMs
                     && pct(before.p95(), now.p95()) > maxRegressionPct));
@@ -41,6 +45,10 @@ public final class RunComparison {
             }
         }
         return new RunComparison(rows);
+    }
+
+    static boolean gated(String name) {
+        return !name.startsWith("warm-up") && !name.contains(" warm-up") && !name.equals("All Requests");
     }
 
     public List<Row> rows() {
@@ -82,6 +90,9 @@ public final class RunComparison {
             return "missing";
         }
         String delta = String.format(Locale.ROOT, "p95 %+.0f%%", pct(row.baseline().p95(), row.current().p95()));
+        if (!gated(row.name())) {
+            return delta + "  (not gated)";
+        }
         if (row.current().ko() > row.baseline().ko()) {
             return delta + "  REGRESSION (errors " + row.baseline().ko() + " -> " + row.current().ko() + ")";
         }

@@ -61,4 +61,17 @@ class RunComparisonTest {
                 .containsExactly("place order", "history");
         assertThat(comparison.table()).contains("new").contains("missing");
     }
+
+    @Test
+    void warmUpAndTheTotalRowAreShownButNotGated() {
+        RunComparison comparison = RunComparison.compare(
+                run(stats("All Requests", 10, 0), stats("warm-up history", 10, 0), stats("history 0 warm-up", 10, 0),
+                        stats("history", 9, 0)),
+                run(stats("All Requests", 200, 0), stats("warm-up history", 300, 0), stats("history 0 warm-up", 300, 0),
+                        stats("history", 9, 0)),
+                20, 5);
+
+        assertThat(comparison.regressed()).isFalse();
+        assertThat(comparison.table()).contains("(not gated)");
+    }
 }
