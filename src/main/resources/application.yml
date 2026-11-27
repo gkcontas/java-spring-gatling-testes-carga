@@ -9,6 +9,14 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        # Lazy collections are loaded for up to 100 owners in one statement
+        # instead of one statement per owner (N+1). 100 is the largest page the
+        # API serves, so a page of history costs one extra query, not one per
+        # order. JOIN FETCH would also remove the N+1, but combined with
+        # pagination Hibernate fetches every row and pages in memory.
+        default_batch_fetch_size: 100
   flyway:
     locations: classpath:db/migration
 
