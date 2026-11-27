@@ -1,0 +1,70 @@
+{
+  "simulation" : "loadsimulation",
+  "run" : "loadsimulation-20261127105106414",
+  "requests" : [ {
+    "name" : "All Requests",
+    "total" : 7000,
+    "ok" : 7000,
+    "ko" : 0,
+    "rps" : 100.0,
+    "min" : 1,
+    "p50" : 7,
+    "p75" : 8,
+    "p95" : 10,
+    "p99" : 11,
+    "max" : 19,
+    "mean" : 6
+  }, {
+    "name" : "warm-up place order",
+    "total" : 66,
+    "ok" : 66,
+    "ko" : 0,
+    "rps" : 0.94,
+    "min" : 3,
+    "p50" : 5,
+    "p75" : 11,
+    "p95" : 13,
+    "p99" : 15,
+    "max" : 15,
+    "mean" : 7
+  }, {
+    "name" : "warm-up history",
+    "total" : 907,
+    "ok" : 907,
+    "ko" : 0,
+    "rps" : 12.96,
+    "min" : 2,
+    "p50" : 4,
+    "p75" : 7,
+    "p95" : 10,
+    "p99" : 12,
+    "max" : 14,
+    "mean" : 5
+  }, {
+    "name" : "history",
+    "total" : 5411,
+    "ok" : 5411,
+    "ko" : 0,
+    "rps" : 77.3,
+    "min" : 1,
+    "p50" : 7,
+    "p75" : 8,
+    "p95" : 9,
+    "p99" : 10,
+    "max" : 19,
+    "mean" : 6
+  }, {
+    "name" : "place order",
+    "total" : 616,
+    "ok" : 616,
+    "ko" : 0,
+    "rps" : 8.8,
+    "min" : 2,
+    "p50" : 8,
+    "p75" : 9,
+    "p95" : 11,
+    "p99" : 12,
+    "max" : 13,
+    "mean" : 7
+  } ]
+}
